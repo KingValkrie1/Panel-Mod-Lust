@@ -1,5 +1,5 @@
-# UI Mod Game Lust
+# Panel Mod Lust
 
-Repo ini dibuat untuk pengembangan antarmuka (UI) mod untuk game **Lust**.
+Repo ini menjadi tempat panel UI mod untuk game **Lust**. Panel menyediakan tampilan dan tombol; fungsi-fungsi mod akan dipasang dan dihubungkan ke tombol panel secara bertahap.
 
-File desain dan implementasi UI mod akan disimpan di sini. Saat ini repo masih menjadi kerangka awal dan belum berisi implementasi mod.
+Saat ini repo masih berupa kerangka awal. File panel dan fungsi mod belum ditambahkan.
