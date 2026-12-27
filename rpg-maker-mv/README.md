@@ -1,11 +1,17 @@
-# Liquid Glass panel for RPG Maker MV
+# LUST MOD Liquid Glass panel for RPG Maker MV
 
-`LustGlassPanel.js` ports the Android starter panel's pink translucent card design to an RPG Maker MV browser/WebView UI. It adds a square `V` launcher and creates a centered panel when tapped, with Beranda, Main, Pengaturan, and Tentang sections. The panel has no entrance animation.
+`LustGlassPanel.js` is the reusable RPG Maker MV panel UI. It provides the pink Liquid Glass appearance, fixed left navigation and profile slot, the four requested pages, persistent settings, blank numeric resource inputs, and a draggable/resizable floating panel.
 
-The three resource cards accept numeric text, but their Apply buttons only report that game integration is not installed. The plugin deliberately does not write RPG Maker variables or actor values because the current evidence does not verify which game fields represent Uang, Stamina, or Poin Kehidupan.
+## Game integration
 
-## Install into an MV project
+The panel does not assume game fields. Its three `TAMBAHKAN` handlers call an optional `window.LustModGameAdapter.add(resource, amount)` function, where `resource` is `money`, `stamina`, or `life`. If no adapter is installed, the panel reports that integration is unavailable and does not change game data.
 
-Copy `LustGlassPanel.js` into `js/plugins/` and add it as an enabled plugin using RPG Maker MV's Plugin Manager. The source project has a generated `js/plugins.js`; if editing that generated file directly, append a plugin entry after the core plugin list and before `main.js` loads.
+For this Asset-Game build, the game-specific adapter maps those resources to RPG Maker variables 1, 3, and 7. The mapping was checked against `data/System.json` (Uang yang dimiliki, Stamina, Poin hidup). That mapping is not part of this reusable UI file.
 
-This UI-only plugin has not been run inside the target game. Test on a copy of the game's assets first and verify the launcher, panel sizing, touch input, map transitions, and message-window behavior on the target Android WebView.
+## Install
+
+1. Copy `LustGlassPanel.js` into the game's `js/plugins/` folder and enable it in Plugin Manager.
+2. Copy `assets/LustModLogo.png` to `img/system/LustModLogo.png`.
+3. Add a separate game-specific adapter after the panel plugin when resource integration is wanted.
+
+This plugin source has been syntax checked and exercised with an isolated DOM harness. It has not been run inside the target Android WebView or game runtime.
