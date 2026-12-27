@@ -84,9 +84,41 @@
     }
 
     function bindClick(element, action) {
-        element.addEventListener("click", function(event) { stopEvent(event); action(); });
-        element.addEventListener("pointerdown", function(event) { event.stopPropagation(); });
-        element.addEventListener("touchstart", function(event) { event.stopPropagation(); }, { passive: true });
+        var lastNativeActivationAt = 0;
+        var pointerEventsSupported = !!window.PointerEvent;
+
+        function stopPropagation(event) {
+            if (event.stopPropagation) event.stopPropagation();
+        }
+
+        function activateFromNativePress(event) {
+            stopPropagation(event);
+            var now = Date.now();
+            if (lastNativeActivationAt && now - lastNativeActivationAt < 80) return;
+            lastNativeActivationAt = now;
+            action();
+        }
+
+        element.addEventListener("click", function(event) {
+            stopEvent(event);
+            if (event.detail !== 0 && lastNativeActivationAt && Date.now() - lastNativeActivationAt < 750) return;
+            action();
+        });
+        element.addEventListener("pointerdown", stopPropagation);
+        element.addEventListener("pointerup", function(event) {
+            if (pointerEventsSupported) activateFromNativePress(event);
+        });
+        element.addEventListener("touchstart", stopPropagation, { passive: true });
+        element.addEventListener("touchend", activateFromNativePress, { passive: true });
+        element.addEventListener("touchcancel", stopPropagation, { passive: true });
+    }
+
+    function installInputBoundary(panel) {
+        ["pointerdown", "pointermove", "pointerup", "pointercancel", "touchstart", "touchmove", "touchend", "touchcancel", "mousedown", "mousemove", "mouseup", "click", "wheel", "keydown", "keypress", "keyup"].forEach(function(type) {
+            panel.addEventListener(type, function(event) {
+                if (event.stopPropagation) event.stopPropagation();
+            });
+        });
     }
 
     function make(tag, className, text) {
@@ -121,14 +153,14 @@
             "#" + PANEL_ID + " .lg-profile-title{margin-bottom:5px;font-weight:700}",
             "#" + PANEL_ID + " .lg-profile-empty{color:#c6bac5;font-size:11px}",
             "#" + PANEL_ID + " .lg-main{flex:1;min-width:0;min-height:0;padding:21px 22px 42px;overflow:hidden}",
-            "#" + PANEL_ID + " .lg-content{width:100%;height:100%;min-width:0;overflow:auto;padding:0 10px 18px 0;overscroll-behavior:contain;scrollbar-width:thin}",
+            "#" + PANEL_ID + " .lg-content{width:100%;height:100%;min-width:0;overflow:auto;padding:0 10px 18px 0;overscroll-behavior:contain;scrollbar-width:thin;touch-action:pan-y;-webkit-overflow-scrolling:touch}",
             "#" + PANEL_ID + " .lg-title{margin:0 0 6px;font-size:22px;font-weight:700}",
             "#" + PANEL_ID + " .lg-subtitle{margin:0 0 16px;color:#aaa2ad;font-size:12px;line-height:1.5}",
             "#" + PANEL_ID + " .lg-copy{margin:0 0 8px;color:#e4d8e2;line-height:1.5}",
             "#" + PANEL_ID + " .lg-card{margin:0 0 10px;padding:12px;border:1px solid rgba(255,255,255,.17);border-radius:15px;background:rgba(255,255,255,.075);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}",
             "#" + PANEL_ID + " .lg-label{display:block;margin:0 0 8px;font-weight:700}",
             "#" + PANEL_ID + " .lg-link{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;padding:0 12px;margin:7px 0;border:1px solid rgba(255,183,218,.3);border-radius:11px;background:rgba(244,76,160,.12);color:#fff;text-decoration:none;font-weight:700}",
-            "#" + PANEL_ID + " .lg-input{display:block;width:100%;height:42px;padding:0 11px;border:1px solid rgba(255,255,255,.24);border-radius:11px;background:rgba(255,255,255,.1);color:#fff;font:14px Arial,sans-serif}",
+            "#" + PANEL_ID + " .lg-input{display:block;width:100%;height:42px;padding:0 11px;border:1px solid rgba(255,255,255,.24);border-radius:11px;background:rgba(255,255,255,.1);color:#fff;font:14px Arial,sans-serif;touch-action:manipulation}",
             "#" + PANEL_ID + " .lg-input::placeholder{color:#cfc1cb}",
             "#" + PANEL_ID + " .lg-apply{min-height:42px;padding:0 14px;margin-top:8px;border:1px solid rgba(255,191,221,.5);border-radius:11px;background:rgba(244,76,160,.82);color:#fff;font-weight:700;cursor:pointer;touch-action:manipulation}",
             "#" + PANEL_ID + " .lg-status{min-height:19px;margin:8px 0 0;color:#ffd3e9;font-size:12px;line-height:1.4}",
@@ -363,7 +395,7 @@
         if (window.PointerEvent) {
             header.addEventListener("pointerdown", function(event) { begin(event, "drag"); });
             resizeHandle.addEventListener("pointerdown", function(event) { begin(event, "resize"); });
-            window.addEventListener("pointermove", move); window.addEventListener("pointerup", end); window.addEventListener("pointercancel", end);
+            window.addEventListener("pointermove", move, true); window.addEventListener("pointerup", end, true); window.addEventListener("pointercancel", end, true);
         } else {
             function point(event) {
                 var p = event.touches && event.touches[0] || event.changedTouches && event.changedTouches[0];
@@ -372,8 +404,8 @@
             }
             header.addEventListener("touchstart", function(event) { var p = point(event); if (p) begin(p, "drag"); }, { passive: false });
             resizeHandle.addEventListener("touchstart", function(event) { var p = point(event); if (p) begin(p, "resize"); }, { passive: false });
-            window.addEventListener("touchmove", function(event) { var p = point(event); if (p) move(p); }, { passive: false });
-            window.addEventListener("touchend", end); window.addEventListener("touchcancel", end);
+            window.addEventListener("touchmove", function(event) { var p = point(event); if (p) move(p); }, { passive: false, capture: true });
+            window.addEventListener("touchend", end, true); window.addEventListener("touchcancel", end, true);
         }
         window.addEventListener("resize", function() { centerPanel(panel); });
     }
@@ -408,7 +440,9 @@
         var main = make("div", "lg-main"); var content = make("main", "lg-content"); content.id = "lust-glass-panel-content"; main.appendChild(content);
         layout.appendChild(sidebar); layout.appendChild(main);
         var resizeHandle = make("button", "lg-resize", "↘"); resizeHandle.type = "button"; resizeHandle.setAttribute("aria-label", tr("resize"));
-        panel.appendChild(header); panel.appendChild(layout); panel.appendChild(resizeHandle); document.body.appendChild(panel);
+        panel.appendChild(header); panel.appendChild(layout); panel.appendChild(resizeHandle);
+        installInputBoundary(panel);
+        document.body.appendChild(panel);
         installGestures(panel, header, resizeHandle); centerPanel(panel); renderPage(activePage);
         var launcher = document.getElementById(BUTTON_ID); if (launcher) launcher.setAttribute("aria-expanded", "true");
     }
