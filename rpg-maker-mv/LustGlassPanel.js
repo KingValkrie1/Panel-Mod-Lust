@@ -20,7 +20,6 @@
     var defaults = { accent: "#F44CA0", transparency: 0.92, customColor: "#23202A", language: "id" };
     var settings = loadSettings();
     var activePage = "Beranda";
-    var minimized = false;
     var hiddenForMessage = false;
     var panelWidth = 820;
     var panelHeight = 620;
@@ -37,7 +36,7 @@
             save: "Save Settings", reset: "Reset to Default", language: "Bahasa", saved: "Pengaturan tersimpan.", resetDone: "Pengaturan direset.",
             storageError: "Pengaturan tidak dapat disimpan.", developer: "Developer: Valkrie", version: "Versi: v1.0.0",
             description: "Panel Liquid Glass untuk LUST MOD.", changelog: "Changelog", changelogText: "v1.0.0 — Panel Liquid Glass dan tiga kontrol resource.",
-            menu: "MENU", resize: "Ubah ukuran panel", minimize: "Minimalkan panel", expand: "Perluas panel", close: "Tutup panel",
+            menu: "MENU", resize: "Ubah ukuran panel", close: "Tutup panel",
             profileNote: "Slot profil akun untuk integrasi mendatang.", launcher: "Buka panel LUST MOD", websiteStatus: "Status"
         },
         en: {
@@ -50,7 +49,7 @@
             save: "Save Settings", reset: "Reset to Default", language: "Language", saved: "Settings saved.", resetDone: "Settings reset.",
             storageError: "Settings could not be saved.", developer: "Developer: Valkrie", version: "Version: v1.0.0",
             description: "Liquid Glass panel for LUST MOD.", changelog: "Changelog", changelogText: "v1.0.0 — Liquid Glass panel and three resource controls.",
-            menu: "MENU", resize: "Resize panel", minimize: "Minimize panel", expand: "Expand panel", close: "Close panel",
+            menu: "MENU", resize: "Resize panel", close: "Close panel",
             profileNote: "Account profile slot for future integration.", launcher: "Open LUST MOD panel", websiteStatus: "Status"
         }
     };
@@ -167,7 +166,6 @@
             "#" + PANEL_ID + " .lg-settings-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}",
             "#" + PANEL_ID + " .lg-settings-actions .lg-apply{flex:1 1 140px}",
             "#" + PANEL_ID + " .lg-resize{position:absolute;right:4px;bottom:4px;z-index:4;width:34px;height:34px;padding:0;border:1px solid rgba(255,183,218,.55);border-radius:10px;background:rgba(244,76,160,.86);color:#fff;font-size:20px;line-height:1;cursor:nwse-resize;touch-action:none}",
-            "#" + PANEL_ID + ".lg-minimized .lg-layout{display:none}",
             "@media(max-width:620px){#" + PANEL_ID + " .lg-sidebar{flex-basis:142px;padding-left:7px;padding-right:7px}#" + PANEL_ID + " .lg-main{padding:16px 12px 42px}#" + PANEL_ID + " .lg-nav-item{gap:7px;padding-left:7px;font-size:12px}}",
             "@media(max-width:420px){#" + PANEL_ID + "{border-radius:17px}#" + PANEL_ID + " .lg-sidebar{flex-basis:112px;padding:10px 5px}#" + PANEL_ID + " .lg-nav-item{gap:5px;padding-left:4px;font-size:10px}#" + PANEL_ID + " .lg-nav-icon{width:15px;flex-basis:15px;font-size:14px}#" + PANEL_ID + " .lg-header{gap:6px;padding:7px}#" + PANEL_ID + " .lg-logo{width:48px;height:34px}#" + PANEL_ID + " .lg-brand{font-size:13px}#" + PANEL_ID + " .lg-version,#" + PANEL_ID + " .lg-status-badge{display:none}#" + PANEL_ID + " .lg-icon{width:32px;height:34px}#" + PANEL_ID + " .lg-main{padding:13px 8px 40px}}"
         ].join("\n");
@@ -355,13 +353,6 @@
         }
     }
 
-    function setMinimized(panel, value) {
-        minimized = value;
-        panel.classList.toggle("lg-minimized", minimized);
-        var button = document.getElementById("lust-glass-panel-minimize");
-        if (button) { button.textContent = minimized ? "+" : "−"; button.setAttribute("aria-label", tr(minimized ? "expand" : "minimize")); }
-    }
-
     function installGestures(panel, header, resizeHandle) {
         function begin(event, mode) {
             if (event.button !== undefined && event.button !== 0) return;
@@ -419,11 +410,9 @@
         brand.appendChild(logo); brand.appendChild(make("div", "lg-brand", "LUST MOD"));
         brand.appendChild(make("span", "lg-version", "v1.0.0")); brand.appendChild(make("span", "lg-status-badge", tr("active")));
         header.appendChild(brand);
-        var minimize = make("button", "lg-icon", "−"); minimize.id = "lust-glass-panel-minimize"; minimize.type = "button"; minimize.setAttribute("aria-label", tr("minimize"));
-        bindClick(minimize, function() { setMinimized(panel, !minimized); });
         var close = make("button", "lg-icon", "×"); close.type = "button"; close.setAttribute("aria-label", tr("close"));
-        bindClick(close, function() { panel.style.display = "none"; minimized = false; var launcher = document.getElementById(BUTTON_ID); if (launcher) launcher.setAttribute("aria-expanded", "false"); });
-        header.appendChild(minimize); header.appendChild(close);
+        bindClick(close, function() { panel.style.display = "none"; var launcher = document.getElementById(BUTTON_ID); if (launcher) launcher.setAttribute("aria-expanded", "false"); });
+        header.appendChild(close);
 
         var layout = make("div", "lg-layout");
         var sidebar = make("aside", "lg-sidebar");
@@ -455,8 +444,14 @@
             launcher.setAttribute("aria-label", tr("launcher")); launcher.setAttribute("aria-expanded", "false");
             bindClick(launcher, function() {
                 var panel = document.getElementById(PANEL_ID);
-                if (!panel) createPanel();
-                else { panel.style.display = "flex"; if (minimized) setMinimized(panel, false); launcher.setAttribute("aria-expanded", "true"); centerPanel(panel); }
+                if (!panel) {
+                    createPanel();
+                    return;
+                }
+                var open = panel.style.display === "none";
+                panel.style.display = open ? "flex" : "none";
+                launcher.setAttribute("aria-expanded", open ? "true" : "false");
+                if (open) centerPanel(panel);
             });
             document.body.appendChild(launcher);
         }
